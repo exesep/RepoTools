@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Repotools — Deploy GitHub, Login &amp; Pilih Repo, BlueCode, Terminal</title>
+  <meta name="description" content="Repotools: masuk dengan GitHub untuk memilih repository milikmu, atau pakai Mode 2 dengan link repo. Deploy atomik, guest mode otomatis, BlueCode, dan terminal Termux-style." />
+  <meta name="theme-color" content="#05070d" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self' https://api.github.com ws: wss:; form-action 'none'; frame-src 'none'" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <script src="sw-cleanup.js?v=20261216-2"></script>
+  <link rel="stylesheet" href="vendor/xterm.css" />
+  <link rel="stylesheet" href="styles.css?v=20261216-2" />
+  <script src="vendor/xterm.js?v=5.5.0" defer></script>
+  <script src="vendor/xterm-addon-fit.js?v=0.10.0" defer></script>
+  <script src="terminal.js?v=20261216-2" defer></script>
+  <script src="app.js?v=20261216-2" defer></script>
+</head>
+<body id="top">
+  <div class="bg-aurora" aria-hidden="true"></div>
+
+  <div class="security-banner" id="securityBanner" role="alert" hidden>
+    <div class="security-banner-inner">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.4 3.1 7.9 7.5 9.5 4.4-1.6 7.5-5.1 7.5-9.5V6L12 3Z" /><path d="M12 9v4" /><path d="M12 16.5h.01" /></svg>
+      <p><strong>Koneksi ini belum aman (HTTP).</strong> Jangan masukkan token GitHub di alamat ini. Buka versi HTTPS agar token terenkripsi.</p>
+      <a class="btn secondary small" id="securityHttpsLink" href="#">Buka versi aman <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Repotools — kembali ke atas">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m6.5 7.5 4.5 4.5-4.5 4.5" />
+          <path d="M12.5 16.5h5" />
+        </svg>
+      </span>
+      <span class="brand-text">Repotools</span>
+    </a>
+    <div class="header-actions">
+      <span class="pill-badge"><span class="dot" aria-hidden="true"></span> 100% client-side</span>
+      <button class="btn ghost small" id="openTerminalBtn" type="button" aria-label="Buka Terminal Repotools">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 4.5 4.5L5 16.5" /><path d="M12 16.5h7" /></svg>
+        <span class="header-btn-text">Terminal</span>
+      </button>
+      <button class="btn ghost small bluecode-launch" id="openBlueCodeBtn" type="button" aria-label="Buka BlueCode — editor kode">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 6-5 6 5 6" /><path d="m15.5 6 5 6-5 6" /></svg>
+        <span class="bluecode-launch-text">BlueCode</span>
+      </button>
+      <button class="btn ghost small" id="helpBtn" type="button" aria-label="Buka panduan">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.4a2.4 2.4 0 1 1 3.6 2.1c-.8.5-1.2 1-1.2 1.9" /><path d="M12 16.6h.01" /></svg>
+        <span class="header-btn-text">Panduan</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <span class="eyebrow">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4" /><path d="M12 17v4" /><path d="M3 12h4" /><path d="M17 12h4" /><path d="m5.6 5.6 2.8 2.8" /><path d="m15.6 15.6 2.8 2.8" /><path d="m18.4 5.6-2.8 2.8" /><path d="m8.4 15.6-2.8 2.8" /></svg>
+        Repo · Deploy · Terminal
+      </span>
+      <h1>Deploy ke GitHub,<br /><span class="grad">pilih repo atau tempel link.</span></h1>
+      <p class="lede">Masuk dengan GitHub untuk memilih repository dari akunmu, atau pakai <strong>Mode 2</strong> dengan link repo. Deploy atomik, BlueCode, dan terminal Termux-style.</p>
+      <div class="hero-chips" aria-label="Keunggulan">
+        <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> Login + pilih repo</span>
+        <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> Mode 2 link repo</span>
+        <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> Guest fallback otomatis</span>
+      </div>
+    </section>
+
+    <div class="app-grid">
+      <div class="app-col">
+        <!-- 01 — Connect -->
+        <section class="card card-connect" id="connectCard" aria-labelledby="connectTitle">
+          <header class="card-head">
+            <span class="step-badge">01</span>
+            <div>
+              <h2 id="connectTitle">Masuk &amp; pilih repository</h2>
+              <p>Login untuk memilih repo dari akunmu, atau pakai link repo.</p>
+            </div>
+          </header>
+
+          <div class="mode-tabs" role="tablist" aria-label="Cara menghubungkan repository">
+            <button class="mode-tab is-active" id="modeAccountBtn" type="button" role="tab" aria-selected="true" aria-controls="accountPane">
+              <span class="mode-step">Mode 1</span>
+              <span>Login GitHub</span>
+            </button>
+            <button class="mode-tab" id="modeGuestBtn" type="button" role="tab" aria-selected="false" aria-controls="guestPane">
+              <span class="mode-step">Mode 2</span>
+              <span>Link repo</span>
+            </button>
+          </div>
+
+          <div class="mode-pane" id="accountPane" role="tabpanel" aria-labelledby="modeAccountBtn">
+            <div id="authSignedOut">
+              <div class="login-intro">
+                <span class="login-intro-dot" aria-hidden="true"></span>
+                <p>Masuk dengan <strong>personal access token GitHub</strong>. Repotools membaca daftar repository di akunmu, lalu kamu tinggal pilih salah satu.</p>
+              </div>
+              <form id="loginForm" autocomplete="off" novalidate>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="loginToken">Token GitHub</label>
+                    <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">Buat token <span aria-hidden="true">↗</span></a>
+                  </div>
+                  <div class="input-wrap">
+                    <input id="loginToken" type="password" placeholder="ghp_… / github_pat_…" autocomplete="new-password" autocapitalize="off" spellcheck="false" />
+                    <button class="icon-btn" id="toggleLoginToken" type="button" aria-label="Tampilkan token" title="Tampilkan token">
+                      <svg class="ico-eye" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                      <svg class="ico-eye-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" hidden><path d="m3 3 18 18" /><path d="M10.6 5.7A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.1 3.9" /><path d="M6.3 6.8A16.5 16.5 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.2-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+                    </button>
+                  </div>
+                  <p class="hint">Classic token: scope <code>repo</code>. Fine-grained: izin <strong>Contents: Read and write</strong> dan pilih repository-nya.</p>
+                </div>
+                <button class="btn primary block" id="loginBtn" type="submit">
+                  <span class="btn-label">Masuk dengan GitHub</span>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+                </button>
+                <p class="form-status" id="loginStatus" role="alert" hidden></p>
+              </form>
+              <div class="mode-alt">
+                <span>Tidak mau login?</span>
+                <button class="link-btn" id="skipToGuestBtn" type="button">Langsung pakai Mode 2 — link repo</button>
+              </div>
+            </div>
+
+            <div id="accountSignedIn" hidden>
+              <div class="account-bar">
+                <img id="accountAvatar" class="account-avatar" alt="" width="38" height="38" />
+                <div class="account-info">
+                  <strong id="accountName">—</strong>
+                  <span id="accountLogin">@—</span>
+                </div>
+                <button class="link-btn" id="logoutBtn" type="button">Keluar</button>
+              </div>
+              <div class="repo-picker">
+                <div class="repo-search-row">
+                  <div class="repo-search-wrap">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+                    <input id="repoSearch" type="search" placeholder="Cari repository…" aria-label="Cari repository" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                  </div>
+                  <button class="icon-btn repo-refresh" id="reloadReposBtn" type="button" aria-label="Muat ulang daftar repo" title="Muat ulang daftar repo">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6.3" /><path d="M20 4v7h-7" /></svg>
+                  </button>
+                </div>
+                <p class="repo-picker-note" id="repoPickerNote">Memuat repository…</p>
+                <ul class="repo-list" id="repoList" aria-label="Daftar repository"></ul>
+                <div class="repo-picker-foot">
+                  <button class="btn ghost small" id="loadMoreReposBtn" type="button" hidden>Muat lebih banyak</button>
+                  <button class="link-btn" id="guestFallbackBtn" type="button">Tidak ketemu? Pakai link repo (Mode 2)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mode-pane" id="guestPane" role="tabpanel" aria-labelledby="modeGuestBtn" hidden>
+            <div class="mode-banner" id="guestNote">
+              <strong>Mode 2 · Link repository</strong>
+              <span>Tempel link repo dan token. Cocok untuk repo yang tidak muncul di daftar akun.</span>
+            </div>
+            <div class="mode-banner is-info" id="guestTokenNote" hidden>
+              <span>Token dari login dipakai otomatis dan tidak ditampilkan ulang.</span>
+              <button class="link-btn" id="guestClearTokenBtn" type="button">Hapus token</button>
+            </div>
+            <form id="connectForm" autocomplete="off" novalidate>
+              <div class="field">
+                <label for="repoUrl">Link repository</label>
+                <input id="repoUrl" type="text" placeholder="https://github.com/username/repository" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                <p class="hint">Bisa juga format <code>username/repository</code> atau link ke folder <code>/tree/branch</code>.</p>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="token">Personal access token</label>
+                  <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">Buat token <span aria-hidden="true">↗</span></a>
+                </div>
+                <div class="input-wrap">
+                  <input id="token" type="password" placeholder="ghp_… / github_pat_…" autocomplete="new-password" spellcheck="false" />
+                  <button class="icon-btn" id="toggleToken" type="button" aria-label="Tampilkan token" title="Tampilkan token">
+                    <svg class="ico-eye" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                    <svg class="ico-eye-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" hidden><path d="m3 3 18 18" /><path d="M10.6 5.7A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.1 3.9" /><path d="M6.3 6.8A16.5 16.5 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.2-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+                  </button>
+                </div>
+                <p class="hint">Classic token: scope <code>repo</code>. Fine-grained: izin <strong>Contents: Read and write</strong>.</p>
+              </div>
+
+              <button class="btn primary block" id="connectBtn" type="button">
+                <span class="btn-label">Hubungkan repository</span>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+              </button>
+              <p class="form-status" id="connectStatus" role="alert" hidden></p>
+            </form>
+          </div>
+
+          <div class="repo-connected" id="repoConnected" hidden>
+            <div class="repo-top">
+              <img id="repoAvatar" class="repo-avatar" alt="" width="40" height="40" />
+              <div class="repo-info">
+                <div class="repo-name-row">
+                  <span id="repoName" class="repo-name">—</span>
+                  <span id="repoVisibility" class="vis-badge">Public</span>
+                </div>
+                <p class="repo-sub" id="repoSub">—</p>
+              </div>
+            </div>
+            <div class="repo-actions">
+              <a id="repoLink" class="repo-link" href="#" target="_blank" rel="noopener noreferrer">Buka di GitHub <span aria-hidden="true">↗</span></a>
+              <button class="link-btn" id="changeRepoBtn" type="button">Ganti repository</button>
+            </div>
+          </div>
+
+          <p class="privacy-note">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
+            Token hanya dikirim langsung ke <code>api.github.com</code>, tetap di memori browser, dan hilang saat halaman ditutup.
+          </p>
+        </section>
+        <!-- 03 — Deploy -->
+        <section class="card card-commit" id="commitCard" aria-labelledby="commitTitle">
+          <header class="card-head">
+            <span class="step-badge">03</span>
+            <div>
+              <h2 id="commitTitle">Commit &amp; deploy</h2>
+              <p>Semua file masuk dalam satu commit.</p>
+            </div>
+          </header>
+
+          <div class="field">
+            <label for="branchSelect">Branch tujuan</label>
+            <select id="branchSelect" disabled>
+              <option>Hubungkan repo dulu</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="commitMessage">Pesan commit</label>
+            <textarea id="commitMessage" rows="3" placeholder="Deploy file via Repotools" maxlength="4000"></textarea>
+          </div>
+
+          <button class="btn primary block deploy-btn" id="deployBtn" type="button" disabled>
+            <span class="btn-label">Deploy ke GitHub</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.4 1.3-1.5 4-1.5 4s2.7-.1 4-1.5c.7-.8.7-2 0-2.7-.8-.8-2-.7-2.5.2Z" /><path d="m12 15-3-3a22 22 0 0 1 2-3.9A12.7 12.7 0 0 1 21 3c0 3-.8 6.6-5.1 10a22 22 0 0 1-3.9 2Z" /><path d="M9 12H5s.4-3.5 2.5-4.5c1.6-.8 4.5 0 4.5 0" /><path d="M12 15v4s3.5-.4 4.5-2.5c.8-1.6 0-4.5 0-4.5" /></svg>
+          </button>
+          <p class="deploy-note">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.4 3.1 7.9 7.5 9.5 4.4-1.6 7.5-5.1 7.5-9.5V6L12 3Z" /><path d="m9 12 2 2 4-4" /></svg>
+            Commit atomik · file lama tidak terhapus, hanya ditimpa jika path sama.
+          </p>
+
+          <div class="success-panel" id="successPanel" role="status" aria-live="polite" hidden>
+            <span class="success-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg>
+            </span>
+            <div class="success-text">
+              <strong>File berhasil masuk! 🎉</strong>
+              <p><span id="successFileCount">—</span> sudah tersimpan di <span id="successRepoName" class="success-repo">—</span> · branch <span id="successBranch">—</span> · commit <code id="successSha">—</code>.</p>
+              <a class="btn secondary small" id="successLink" href="#" target="_blank" rel="noopener noreferrer">Lihat commit <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+
+          <div class="failure-panel" id="failurePanel" role="alert" aria-live="assertive" hidden>
+            <span class="failure-icon" aria-hidden="true">!</span>
+            <div class="failure-text">
+              <strong id="failureTitle">Deploy gagal — ini masalahnya</strong>
+              <p id="failureSummary">—</p>
+              <div class="failure-fix">
+                <span class="failure-fix-label">Cara memperbaiki</span>
+                <ol id="failureSteps"></ol>
+              </div>
+              <details class="failure-detail">
+                <summary>Detail teknis</summary>
+                <pre id="failureTech">—</pre>
+              </details>
+              <div class="failure-actions">
+                <button class="btn primary small" id="retryDeployBtn" type="button">Coba lagi</button>
+                <button class="btn ghost small" id="copyErrorBtn" type="button">Salin detail</button>
+                <button class="link-btn" id="dismissErrorBtn" type="button">Tutup</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="progress-panel" id="progressPanel" hidden>
+            <div class="progress-head">
+              <span>Proses deploy</span>
+              <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-labelledby="progressPercent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <ol class="steps" id="deploySteps">
+              <li data-step="prepare"><span class="dot" aria-hidden="true"></span><span>Membaca branch tujuan</span><span class="step-note"></span></li>
+              <li data-step="blobs"><span class="dot" aria-hidden="true"></span><span>Upload file</span><span class="step-note"></span></li>
+              <li data-step="tree"><span class="dot" aria-hidden="true"></span><span>Membuat tree</span><span class="step-note"></span></li>
+              <li data-step="commit"><span class="dot" aria-hidden="true"></span><span>Membuat commit</span><span class="step-note"></span></li>
+              <li data-step="ref"><span class="dot" aria-hidden="true"></span><span>Memperbarui branch</span><span class="step-note"></span></li>
+            </ol>
+            <div class="log" id="deployLog" aria-live="polite" aria-label="Log deploy"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="app-col">
+        <!-- 02 — Files -->
+        <section class="card card-files" id="filesCard" aria-labelledby="filesTitle">
+          <header class="card-head">
+            <span class="step-badge">02</span>
+            <div>
+              <h2 id="filesTitle">Pilih file &amp; folder</h2>
+              <p>Tarik ke sini atau telusuri dari perangkat.</p>
+            </div>
+            <span class="count-pill" id="fileCountPill" hidden>0 file</span>
+          </header>
+
+          <div class="dropzone" id="dropzone" role="group" aria-label="Area upload file dan folder">
+            <div class="drop-illustration" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2.5h7A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-10Z" />
+                <path d="M12 10.5v5" /><path d="m9.5 13 2.5 2.5L14.5 13" />
+              </svg>
+            </div>
+            <p class="drop-title" id="dropTitle">Tarik folder atau file ke sini</p>
+            <p class="drop-sub">Struktur folder akan dipertahankan</p>
+            <div class="drop-actions">
+              <button class="btn secondary" id="pickFolderBtn" type="button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2.5h7A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-10Z" /></svg>
+                Pilih folder
+              </button>
+              <button class="btn ghost" id="pickFilesBtn" type="button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" /><path d="M14 3v5h5" /></svg>
+                Pilih file
+              </button>
+            </div>
+            <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+            <input type="file" id="fileInput" multiple hidden />
+          </div>
+
+          <div class="field target-field">
+            <label for="targetDir">Folder tujuan di repository <span>(opsional)</span></label>
+            <div class="input-prefix">
+              <span aria-hidden="true">/</span>
+              <input id="targetDir" type="text" placeholder="root repository" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            </div>
+            <p class="hint">Contoh: <code>public</code> akan menaruh file di <code>public/…</code>. Kosongkan untuk root.</p>
+          </div>
+
+          <details class="advanced">
+            <summary>Pengaturan lanjutan</summary>
+            <div class="advanced-inner">
+              <div class="field">
+                <label for="ignorePatterns">Abaikan pola</label>
+                <textarea id="ignorePatterns" rows="2" spellcheck="false">.git, node_modules, .DS_Store, Thumbs.db</textarea>
+                <p class="hint">Pisahkan dengan koma atau baris baru. Mendukung wildcard <code>*</code> dan <code>**</code>.</p>
+              </div>
+            </div>
+          </details>
+
+          <div class="file-list-wrap" id="fileListWrap" hidden>
+            <div class="file-list-head">
+              <span class="file-summary" id="fileSummary">0 file</span>
+              <div class="file-tools">
+                <button class="link-btn" id="selectAllBtn" type="button">Pilih semua</button>
+                <button class="link-btn danger" id="clearFilesBtn" type="button">Hapus semua</button>
+              </div>
+            </div>
+            <ul class="file-list" id="fileList" aria-label="Daftar file yang akan di-deploy"></ul>
+          </div>
+        </section>
+        <!-- Info — deploy flow -->
+        <section class="card card-flow" aria-labelledby="flowTitle">
+          <span class="flow-kicker">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M6 7.5V12a4 4 0 0 0 4 4h5.5" /></svg>
+            Git Data API
+          </span>
+          <h2 id="flowTitle">Satu commit<br />untuk semuanya.</h2>
+          <p class="flow-lede">Repotools menyusun perubahan langsung di GitHub. Branch baru dipindahkan setelah semua file siap — deploy yang gagal tidak merusak repository.</p>
+
+          <ol class="pipeline">
+            <li>
+              <span class="pipe-num">1</span>
+              <div><strong>Upload blob</strong><p>Setiap file diunggah utuh sebagai blob.</p></div>
+            </li>
+            <li>
+              <span class="pipe-num">2</span>
+              <div><strong>Susun tree</strong><p>Struktur folder baru digabung dengan file lama.</p></div>
+            </li>
+            <li>
+              <span class="pipe-num">3</span>
+              <div><strong>Buat commit</strong><p>Semua perubahan dibungkus dalam satu commit.</p></div>
+            </li>
+            <li>
+              <span class="pipe-num">4</span>
+              <div><strong>Update branch</strong><p>Branch bergerak hanya jika seluruh proses sukses.</p></div>
+            </li>
+          </ol>
+
+          <div class="flow-footer">
+            <span class="flow-pill">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.4 3.1 7.9 7.5 9.5 4.4-1.6 7.5-5.1 7.5-9.5V6L12 3Z" /><path d="m9 12 2 2 4-4" /></svg>
+              File lama aman
+            </span>
+            <span class="flow-pill">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3.5 12h17" /><path d="M12 3a15 15 0 0 1 0 18" /><path d="M12 3a15 15 0 0 0 0 18" /></svg>
+              GitHub Pages ready
+            </span>
+          </div>
+        </section>
+      </div>
+    </div>
+    <footer class="site-footer">
+      <p>Repotools · Deploy &amp; login langsung ke <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">GitHub</a> tanpa server perantara. Token tersimpan di memori browser saja.</p>
+      <p class="footnote">Siap di-host gratis di GitHub Pages.</p>
+    </footer>
+  </main>
+
+  <div class="bluecode" id="bluecodeApp" hidden>
+    <header class="bc-topbar">
+      <div class="bc-brand">
+        <span class="bc-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8.5 6-5 6 5 6" /><path d="m15.5 6 5 6-5 6" /></svg>
+        </span>
+        <div class="bc-brand-text">
+          <strong>BlueCode</strong>
+          <span>Editor kode di browser</span>
+        </div>
+        <span class="bc-beta">beta</span>
+      </div>
+      <div class="bc-top-actions">
+        <button class="btn ghost small bc-explorer-toggle" id="bcExplorerToggle" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h10" /></svg>
+          Berkas
+        </button>
+        <span class="bc-autosave"><span class="dot" aria-hidden="true"></span> Autosave</span>
+        <button class="btn primary small" id="bcSendBtn" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+          <span class="bc-send-text">Kirim ke Deploy</span><span class="bc-send-short">Kirim</span> <span class="bc-count" id="bcSendCount">0</span>
+        </button>
+        <button class="icon-btn bc-close" id="bcCloseBtn" type="button" aria-label="Tutup BlueCode" title="Tutup BlueCode (kembali ke Repotools)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="bc-layout">
+      <aside class="bc-sidebar" id="bcSidebar" aria-label="File BlueCode">
+        <div class="bc-side-head">
+          <span>Explorer</span>
+          <div class="bc-side-tools">
+            <button class="bc-tool" id="bcNewFileBtn" type="button" title="File baru" aria-label="File baru">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+            </button>
+            <button class="bc-tool" id="bcImportBtn" type="button" title="Impor file teks" aria-label="Impor file teks">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="bc-tree" id="bcTree" role="tree" aria-label="Struktur file"></div>
+        <div class="bc-side-foot">
+          <span id="bcFileCount">0 file</span>
+          <button class="link-btn" id="bcDemoBtn" type="button">Muat contoh</button>
+        </div>
+        <input type="file" id="bcImportInput" multiple accept=".html,.htm,.css,.js,.mjs,.cjs,.jsx,.ts,.tsx,.json,.md,.markdown,.txt,.py,.php,.rb,.go,.rs,.java,.c,.h,.cpp,.hpp,.cs,.sh,.bash,.yml,.yaml,.xml,.svg,.sql,.toml,.ini,.env,.gitignore" hidden />
+      </aside>
+
+      <section class="bc-workspace" aria-label="Editor BlueCode">
+        <div class="bc-tabbar">
+          <div class="bc-tabs" id="bcTabs" role="tablist" aria-label="File yang dibuka"></div>
+          <button class="bc-new-tab" id="bcTabNewBtn" type="button" title="File baru" aria-label="File baru">+</button>
+        </div>
+
+        <div class="bc-welcome" id="bcWelcome">
+          <span class="bc-welcome-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8.5 6-5 6 5 6" /><path d="m15.5 6 5 6-5 6" /></svg>
+          </span>
+          <span class="bc-welcome-kicker">BlueCode editor</span>
+          <h2>Tulis kode.<br /><span>Kirim ke GitHub.</span></h2>
+          <p>Buat file, ketik kode langsung di browser, lalu kirim semuanya ke daftar deploy Repotools. Tidak perlu install editor.</p>
+          <div class="bc-welcome-actions">
+            <button class="btn primary" id="bcWelcomeNewBtn" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+              File baru
+            </button>
+            <button class="btn secondary" id="bcWelcomeDemoBtn" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 16 9 5 9-5" /></svg>
+              Muat contoh
+            </button>
+          </div>
+          <p class="bc-welcome-note">Draft tersimpan otomatis di browser ini · Kirim ke Deploy untuk upload ke repo.</p>
+        </div>
+
+        <div class="bc-editor-pane" id="bcEditorPane" hidden>
+          <div class="bc-editor-meta">
+            <span class="bc-breadcrumb" id="bcBreadcrumb">—</span>
+            <span class="bc-lang-chip" id="bcFileLang">Plain text</span>
+          </div>
+          <div class="bc-code-area">
+            <div class="bc-gutter" id="bcGutter" aria-hidden="true">1</div>
+            <textarea id="bcEditor" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Editor kode BlueCode"></textarea>
+          </div>
+        </div>
+
+        <footer class="bc-status">
+          <span id="bcLanguage">Plain text</span>
+          <span id="bcCursor">Baris 1, Kolom 1</span>
+          <span class="bc-status-right">
+            <span id="bcSaveStatus">Tersimpan otomatis</span>
+            <span id="bcSize">0 B</span>
+            <span class="bc-encoding">UTF-8</span>
+            <span class="bc-spaces">Spasi: 2</span>
+          </span>
+        </footer>
+      </section>
+    </div>
+
+    <div class="bc-modal" id="bcDialog" hidden>
+      <div class="bc-dialog" role="dialog" aria-modal="true" aria-labelledby="bcDialogTitle">
+        <form id="bcDialogForm" novalidate>
+          <div class="bc-dialog-head">
+            <div>
+              <span class="bc-dialog-kicker">BlueCode</span>
+              <h3 id="bcDialogTitle">File baru</h3>
+            </div>
+            <button class="icon-btn" id="bcDialogClose" type="button" aria-label="Tutup dialog">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
+          <p class="bc-dialog-hint" id="bcDialogHint">Beri nama file. Folder dibuat otomatis dari path.</p>
+          <label class="bc-dialog-field" id="bcDialogField">
+            <span>Path file</span>
+            <input id="bcDialogInput" type="text" placeholder="src/app.js" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          </label>
+          <p class="bc-dialog-error" id="bcDialogError" role="alert" hidden></p>
+          <div class="bc-dialog-actions">
+            <button class="btn ghost small" id="bcDialogCancel" type="button">Batal</button>
+            <button class="btn primary small" id="bcDialogOk" type="submit">Buat file</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal-app" id="terminalApp" role="region" aria-label="Repotools Terminal" hidden>
+    <header class="term-topbar">
+      <div class="term-brand">
+        <span class="term-logo" aria-hidden="true">&gt;_</span>
+        <div class="term-brand-text">
+          <strong>Repotools Terminal</strong>
+          <span>Termux-style · sandbox / ttyd</span>
+        </div>
+        <span class="term-badge" id="termBadge">SANDBOX</span>
+      </div>
+      <div class="term-actions">
+        <button class="btn ghost small" id="termRealBtn" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7 3.5 12 8 17" /><path d="M16 7l4.5 5-4.5 5" /><path d="M13.5 5 10.5 19" /></svg>
+          <span>Termux asli</span>
+        </button>
+        <button class="btn ghost small" id="termClearBtn" type="button">Bersihkan</button>
+        <button class="icon-btn term-close" id="termCloseBtn" type="button" aria-label="Tutup Terminal" title="Tutup Terminal (kembali ke Repotools)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+    </header>
+    <div class="term-banner" id="termBanner">
+      <span><strong>Mode sandbox:</strong> perintah dijalankan di filesystem browser (simulasi). Untuk <code>pkg</code>, <code>proot-distro</code>, dan shell Termux asli, hubungkan ke <code>ttyd</code> di Termux-mu.</span>
+      <button class="link-btn" id="termBannerReal" type="button">Hubungkan Termux asli</button>
+    </div>
+    <div class="term-body">
+      <div class="term-host" id="termHost"></div>
+    </div>
+    <footer class="term-status">
+      <span id="termStatusLeft">sandbox · filesystem browser</span>
+      <span id="termStatusRight">Ctrl+L bersihkan · Ctrl+Shift+V tempel</span>
+    </footer>
+
+    <div class="term-modal" id="termModal" hidden>
+      <form class="term-dialog" id="termConnectForm" role="dialog" aria-modal="true" aria-labelledby="termModalTitle" novalidate>
+        <div class="term-dialog-head">
+          <div>
+            <span class="term-dialog-kicker">Termux asli</span>
+            <h3 id="termModalTitle">Hubungkan terminal nyata lewat ttyd</h3>
+          </div>
+          <button class="icon-btn" id="termModalClose" type="button" aria-label="Tutup dialog">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        <p class="term-dialog-text">Jalankan perintah ini di Termux (Android) atau Linux, lalu hubungkan. Semua perintah — termasuk <code>pkg</code> dan <code>proot-distro</code> — akan berjalan di perangkat itu, bukan disimulasikan.</p>
+        <pre class="term-code" id="termSetupCode">pkg install ttyd<br />ttyd -W -p 7681 bash</pre>
+        <div class="field">
+          <label for="termWsUrl">WebSocket URL ttyd</label>
+          <input id="termWsUrl" type="text" placeholder="ws://127.0.0.1:7681/ws" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <p class="hint">Boleh juga tempel <code>http://IP:7681</code> — otomatis diubah ke WebSocket. Flag <code>-W</code> wajib agar terminal bisa mengetik. Untuk halaman HTTPS, gunakan <code>wss://</code> (misalnya lewat reverse proxy).</p>
+        </div>
+        <div class="field">
+          <label for="termAuthToken">Auth token ttyd <span>(opsional)</span></label>
+          <input id="termAuthToken" type="password" placeholder="kosongkan jika ttyd tanpa -c" autocomplete="new-password" spellcheck="false" />
+        </div>
+        <p class="term-dialog-error" id="termModalError" role="alert" hidden></p>
+        <div class="term-dialog-actions">
+          <button class="btn ghost small" id="termModalCancel" type="button">Batal</button>
+          <button class="btn primary small" id="termConnectBtn" type="submit">Hubungkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <dialog class="help-dialog" id="helpDialog" aria-labelledby="helpTitle">
+    <div class="dialog-head">
+      <div>
+        <h2 id="helpTitle">Panduan singkat</h2>
+        <p>Login, Mode 2, guest fallback, deploy, dan terminal.</p>
+      </div>
+      <button class="icon-btn" id="closeHelpBtn" type="button" aria-label="Tutup panduan">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3>1. Siapkan token GitHub</h3>
+        <ol>
+          <li>Buka <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">GitHub → Settings → Developer settings → Tokens</a>.</li>
+          <li><strong>Classic token:</strong> centang scope <code>repo</code>.<br /><strong>Fine-grained token:</strong> pilih repository yang dituju, lalu beri izin <code>Contents: Read and write</code>.</li>
+          <li>Generate, salin token, lalu tempel di kolom token Repotools.</li>
+        </ol>
+      </section>
+      <section>
+        <h3>2. Mode 1 — Login &amp; pilih repo</h3>
+        <p>Tempel token di tab <strong>Login GitHub</strong>, klik <strong>Masuk dengan GitHub</strong>. Repotools menampilkan daftar repository yang bisa diakses akunmu; klik salah satunya untuk terhubung. Token hanya disimpan di memori browser dan hilang saat halaman ditutup.</p>
+      </section>
+      <section>
+        <h3>3. Mode 2 &amp; guest fallback</h3>
+        <p><strong>Mode 2</strong> memakai link repository + token, cocok untuk repo yang tidak muncul di daftar. Jika pemilihan repo dari akun gagal (misalnya daftar repo error atau kosong), Repotools otomatis masuk <strong>guest mode</strong>: token dari login tetap dipakai di memori dan kamu cukup menempel link repo. Semua fitur deploy tetap tersedia.</p>
+      </section>
+      <section>
+        <h3>4. Deploy file &amp; BlueCode</h3>
+        <p>Setelah repo terhubung, tarik folder/file ke area upload atau buat file di <strong>BlueCode</strong>, lalu pilih branch dan deploy. Repotools membuat blob, tree, commit, dan memperbarui branch dalam satu alur atomik. File lain di repository tidak terhapus; file dengan path sama akan ditimpa. Draft BlueCode tersimpan otomatis di <code>localStorage</code> browser.</p>
+      </section>
+      <section>
+        <h3>5. Terminal — sandbox &amp; Termux asli</h3>
+        <p>Tombol <strong>Terminal</strong> membuka terminal dengan dua mode. <strong>Sandbox</strong> menjalankan perintah secara simulasi di filesystem browser: <code>pkg install</code>, <code>init</code>, <code>proot-distro install/login</code>, dan perintah Unix dasar bisa dicoba tanpa perangkat Termux. Untuk shell yang benar-benar nyata, install <code>ttyd</code> di Termux lalu hubungkan WebSocket-nya lewat tombol <strong>Termux asli</strong>; perintah seperti <code>pkg</code> dan <code>proot-distro</code> kemudian berjalan di perangkat tersebut.</p>
+      </section>
+      <section>
+        <h3>Batas &amp; keamanan</h3>
+        <ul>
+          <li>Maksimal <strong>95 MB per file</strong> (batas API GitHub 100 MB) dan sekitar 100.000 entri tree per commit.</li>
+          <li>Deploy langsung ke branch yang dilindungi bisa gagal — gunakan branch biasa.</li>
+          <li>Rate limit GitHub berlaku. Untuk ratusan file, proses dapat memakan waktu.</li>
+          <li><strong>Selalu buka lewat HTTPS.</strong> Di GitHub Pages, aktifkan <strong>Settings → Pages → Enforce HTTPS</strong>. Alamat <code>http://localhost</code> tetap aman karena hanya berjalan di perangkatmu.</li>
+          <li>Token hanya dikirim ke <code>api.github.com</code> dan tidak disimpan di <code>localStorage</code>/<code>sessionStorage</code>. Cabut token di GitHub jika pernah bocor.</li>
+          <li>Repotools memakai CSP ketat, memuat font dan library sendiri (tanpa CDN), serta tidak memuat iklan atau pelacak.</li>
+        </ul>
+      </section>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn primary" id="closeHelpBtn2" type="button">Mengerti</button>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>
